@@ -16,9 +16,11 @@ from upload_broker.storage import PartsMismatch
 from upload_broker.storage import TooLarge
 from upload_broker.storage import UploadNotFound
 from upload_broker.ticket import InvalidTicket
+from upload_broker.ticket import Owner
 from upload_broker.ticket import decode_ticket
 from upload_broker.tribu import AlreadyQueued
 from upload_broker.tribu import TribuUnavailable
+from upload_broker.uploads import EmailDomainNotAllowed
 from upload_broker.uploads import OpenedUpload
 from upload_broker.uploads import TicketOwnerMismatch
 from upload_broker.uploads import Uploads
@@ -26,15 +28,17 @@ from upload_broker.uploads import Uploads
 DATA = b"a" * 5 * MIB + b"b" * 10
 
 
-def open_upload(uploads: Uploads, size: int = len(DATA)) -> OpenedUpload:
-    """Open an upload of the given size."""
+def open_upload(
+    uploads: Uploads, size: int = len(DATA), owner: Owner = OWNER
+) -> OpenedUpload:
+    """Open an upload of the given size for the owner."""
     return uploads.open(
         sub="user-1",
         source_id="workspace-1",
         size=size,
         md5="0" * 32,
         title="Workspace",
-        owner=OWNER,
+        owner=owner,
     )
 
 
@@ -54,6 +58,44 @@ def test_open_refuses_files_too_large(uploads: Uploads) -> None:
     uploads.storage.max_parts = 1
     with pytest.raises(TooLarge):
         open_upload(uploads, size=6 * 1024 * MIB)
+
+
+@pytest.mark.parametrize("email", ["ada@academy.test", "Ada@Academy.TEST"])
+def test_open_accepts_owners_of_the_allowed_domains(
+    uploads: Uploads, email: str
+) -> None:
+    """Owners of an allowed domain can open an upload, whatever the case."""
+    uploads.allowed_email_domains = frozenset({"ministry.test", "academy.test"})
+    owner = OWNER.model_copy(update={"email": email})
+    assert open_upload(uploads, owner=owner).parts
+
+
+@pytest.mark.parametrize(
+    "email",
+    [
+        "ada@example.test",
+        "ada@sub.academy.test",
+        "ada@not-academy.test",
+        "ada@academy.test.example.test",
+        "ada@academy.test@example.test",
+        "academy.test",
+        "@academy.test",
+        "ada@example.test@academy.test",
+        "ada@example.test,ada@academy.test",
+        "ada@academy.test\n",
+    ],
+)
+def test_open_refuses_owners_of_other_domains(uploads: Uploads, email: str) -> None:
+    """Owners of other domains are refused, and nothing is created in the bucket."""
+    uploads.allowed_email_domains = frozenset({"academy.test"})
+    owner = OWNER.model_copy(update={"email": email})
+    with pytest.raises(EmailDomainNotAllowed):
+        open_upload(uploads, owner=owner)
+
+    started = uploads.storage.client.list_multipart_uploads(
+        Bucket=uploads.storage.bucket
+    )
+    assert "Uploads" not in started
 
 
 def test_uploaded_file_is_completed_and_handed_over_to_tribu(

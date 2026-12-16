@@ -39,6 +39,7 @@ def create_fastapi(settings: Settings, tribu: Tribu | None = None) -> FastAPI:
         tribu or Tribu.from_settings(settings),
         settings.ticket_key.get_secret_value(),
         settings.presign_expiration,
+        settings.allowed_email_domains,
     )
     authentication = BearerAuthentication(
         AudienceIntrospectTokenValidator.from_settings(settings),

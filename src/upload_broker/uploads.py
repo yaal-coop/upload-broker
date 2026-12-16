@@ -1,5 +1,6 @@
 import dataclasses
 import datetime
+import re
 
 from upload_broker.storage import Part
 from upload_broker.storage import PartsMismatch
@@ -12,9 +13,15 @@ from upload_broker.ticket import decode_ticket
 from upload_broker.ticket import encode_ticket
 from upload_broker.tribu import Tribu
 
+EMAIL = re.compile(r"[^@\s,;<>]+@([^@\s,;<>]+)")
+
 
 class TicketOwnerMismatch(InvalidTicket):
     """The ticket was issued to another subject."""
+
+
+class EmailDomainNotAllowed(Exception):
+    """The email domain of the owner is not in the allowed domains."""
 
 
 @dataclasses.dataclass(frozen=True)
@@ -34,11 +41,13 @@ class Uploads:
         tribu: Tribu,
         ticket_key: str,
         expiration: datetime.timedelta,
+        allowed_email_domains: frozenset[str] = frozenset(),
     ) -> None:
         self.storage = storage
         self.tribu = tribu
         self.ticket_key = ticket_key
         self.expiration = expiration
+        self.allowed_email_domains = allowed_email_domains
 
     def open(
         self,
@@ -50,6 +59,7 @@ class Uploads:
         owner: Owner,
     ) -> OpenedUpload:
         """Start an upload and return the URLs of all its parts."""
+        self._check_email_domain(owner.email)
         part_size = self.storage.part_size(size)
         key, upload_id = self.storage.start(source_id)
         expires_at = (
@@ -112,6 +122,13 @@ class Uploads:
             ticket, self.storage.presign_download(ticket.key, self.expiration)
         )
         return ticket
+
+    def _check_email_domain(self, email: str) -> None:
+        if not self.allowed_email_domains:
+            return
+        match = EMAIL.fullmatch(email)
+        if not match or match[1].lower() not in self.allowed_email_domains:
+            raise EmailDomainNotAllowed
 
     def _ticket(self, value: str, sub: str) -> Ticket:
         ticket = decode_ticket(value, self.ticket_key)

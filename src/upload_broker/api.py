@@ -23,12 +23,14 @@ from upload_broker.ticket import Owner
 from upload_broker.tribu import AlreadyQueued
 from upload_broker.tribu import TribuRejected
 from upload_broker.tribu import TribuUnavailable
+from upload_broker.uploads import EmailDomainNotAllowed
 from upload_broker.uploads import TicketOwnerMismatch
 from upload_broker.uploads import Uploads
 
 NonEmpty = Annotated[str, Field(min_length=1)]
 
 ERRORS: dict[type[Exception], tuple[int, str]] = {
+    EmailDomainNotAllowed: (status.HTTP_403_FORBIDDEN, "email_domain_not_allowed"),
     TicketOwnerMismatch: (status.HTTP_403_FORBIDDEN, "ticket_owner_mismatch"),
     InvalidTicket: (status.HTTP_400_BAD_REQUEST, "invalid_ticket"),
     TooLarge: (status.HTTP_413_CONTENT_TOO_LARGE, "file_too_large"),

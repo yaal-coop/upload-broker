@@ -1,12 +1,17 @@
 import datetime
+import re
+from typing import Annotated
 from typing import Literal
 
 from pydantic import Field
 from pydantic import SecretStr
+from pydantic import field_validator
 from pydantic_settings import BaseSettings
+from pydantic_settings import NoDecode
 from pydantic_settings import SettingsConfigDict
 
 MIB = 1024 * 1024
+DOMAIN = re.compile(r"[a-z0-9-]+(\.[a-z0-9-]+)+")
 
 
 class Settings(BaseSettings):
@@ -56,6 +61,9 @@ class Settings(BaseSettings):
     introspection_timeout: float = 10
     """Timeout of the introspection requests, in seconds."""
 
+    allowed_email_domains: Annotated[frozenset[str], NoDecode] = frozenset()
+    """Comma-separated email domains of the owners that can send files. Empty allows all."""
+
     tribu_url: str
     """Base URL of the Tribu API."""
 
@@ -67,3 +75,16 @@ class Settings(BaseSettings):
 
     trusted_proxies: str = "127.0.0.1"
     """Comma-separated addresses or networks whose X-Forwarded-* headers are trusted, or *."""
+
+    @field_validator("allowed_email_domains", mode="before")
+    @classmethod
+    def split_domains(cls, value: str | frozenset[str]) -> frozenset[str]:
+        """Read the domains from a comma-separated list, and refuse invalid ones."""
+        if not isinstance(value, str):
+            return value
+        if not value.strip():
+            return frozenset()
+        domains = frozenset(domain.strip().lower() for domain in value.split(","))
+        if invalid := [domain for domain in domains if not DOMAIN.fullmatch(domain)]:
+            raise ValueError(f"invalid domains: {invalid}")
+        return domains

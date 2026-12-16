@@ -67,6 +67,7 @@ Error responses have a stable code in `detail`:
 | Status | Code | Meaning |
 |---|---|---|
 | `400` | `invalid_ticket` | The ticket is malformed, forged or expired. |
+| `403` | `email_domain_not_allowed` | The email domain of the owner is not in `UPLOAD_BROKER_ALLOWED_EMAIL_DOMAINS`. |
 | `403` | `ticket_owner_mismatch` | The ticket was issued to another user. |
 | `404` | `upload_not_found` | The upload was purged or never existed. |
 | `409` | `parts_mismatch` | The parts differ from the ones the bucket received. |
@@ -107,6 +108,7 @@ Settings are read from environment variables:
 | `UPLOAD_BROKER_AUDIENCE` | required | Audience that the tokens must contain. |
 | `UPLOAD_BROKER_REQUIRED_SCOPE` | required | Scope that the tokens must contain. |
 | `UPLOAD_BROKER_INTROSPECTION_TIMEOUT` | `10` | Timeout of the introspection requests, in seconds. |
+| `UPLOAD_BROKER_ALLOWED_EMAIL_DOMAINS` | | Email domains of the owners that can send files, separated by commas, for example `education.gouv.fr,ac-paris.fr`. Subdomains are not included. When empty, all domains are allowed. The check uses the `owner` email sent by the client, when an upload starts. Uploads that already started are not affected. |
 | `UPLOAD_BROKER_TRIBU_URL` | required | Base URL of the Tribu API. |
 | `UPLOAD_BROKER_TRIBU_SECRET_KEY` | required | Secret key sent to the Tribu migration API. |
 | `UPLOAD_BROKER_TRIBU_TIMEOUT` | `10` | Timeout of the requests to Tribu, in seconds. |

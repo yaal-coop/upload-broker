@@ -25,7 +25,7 @@ from upload_broker.uploads import Uploads
 TICKET_KEY = "ticket-key-for-the-tests-0123456789"
 SCOPE = "depot:archive:create"
 TRIBU_SECRET_KEY = "tribu-secret-key"
-OWNER = Owner(email="owner@example.org", first_name="Ada", last_name="Lovelace")
+OWNER = Owner(email="owner@example.test", first_name="Ada", last_name="Lovelace")
 
 
 @pytest.fixture(scope="session")

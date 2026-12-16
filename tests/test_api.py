@@ -22,7 +22,7 @@ OPEN_BODY: dict[str, Any] = {
     "md5": "0" * 32,
     "title": "Workspace",
     "owner": {
-        "email": "owner@example.org",
+        "email": "owner@example.test",
         "first_name": "Ada",
         "last_name": "Lovelace",
     },
@@ -149,6 +149,21 @@ def test_invalid_upload_requests_are_refused(
     """Upload requests with invalid fields answer 422."""
     response = api.post("/uploads", json=OPEN_BODY | overrides, headers=headers)
     assert response.status_code == 422
+
+
+def test_owner_of_another_domain_is_refused(
+    api: TestClient, headers: dict[str, str], settings: Settings
+) -> None:
+    """An owner outside the allowed domains answers 403, an allowed one can upload."""
+    settings.allowed_email_domains = frozenset({"ministry.test"})
+    filtered_api = TestClient(create_fastapi(settings))
+
+    response = filtered_api.post("/uploads", json=OPEN_BODY, headers=headers)
+    assert response.status_code == 403
+    assert response.json() == {"detail": "email_domain_not_allowed"}
+
+    owner = OPEN_BODY["owner"] | {"email": "ada@ministry.test"}
+    open_upload(filtered_api, headers, owner=owner)
 
 
 def test_file_too_large_is_refused(

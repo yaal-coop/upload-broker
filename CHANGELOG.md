@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `UPLOAD_BROKER_ALLOWED_EMAIL_DOMAINS` limits the uploads to owners with an email address in the given domains. By default, all domains are allowed. #1
+
 ## 0.1.0 - 2026-11-12
 
 First release.

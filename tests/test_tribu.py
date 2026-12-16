@@ -25,7 +25,7 @@ TICKET = Ticket(
     title="Workspace",
     owner=OWNER,
 )
-FILE_URL = "https://s3.example.org/bucket/archive.zip?X-Amz-Signature=0"
+FILE_URL = "https://s3.test/bucket/archive.zip?X-Amz-Signature=0"
 
 
 def answering(response: httpx2.Response | httpx2.HTTPError) -> Tribu:
